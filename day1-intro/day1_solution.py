@@ -22,12 +22,10 @@ Understand exactly what the model sees and produces — the substrate everything
 # %%
 """
 ## Setup
-First, we'll need credentials for OpenRouter API to make LLM calls.
+First, we'll need credentials for the OpenRouter API to make LLM calls, plus an answer file to work in:
 
-1. **Copy `.env.example` in the root of the project to `.env` and updated it with an OpenRouter API key you should get from the teaching assistants.** This will allow you to run the exercises in this module and future ones that require API access.
-
-
-Next **create a file named `day1_answers.py` in the `day1-intro` directory. This will be your answer file for today.**
+1. **Copy `.env.example` in the root of the project to `.env` and update it with an OpenRouter API key you should get from the teaching assistants.** This will allow you to run the exercises in this module and future ones that require API access.
+2. **Create a file named `day1_answers.py` in the `day1-intro` directory.** This will be your answer file for today.
 
 If you see a code snippet here in the instruction file, copy-paste it into your answer file.
 Keep the `# %%` line to make it a Python code cell.

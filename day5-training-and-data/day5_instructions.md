@@ -1,5 +1,5 @@
 
-# Day 5: Image Models?
+# Day 5: Adversarial Examples in Vision & Language Models
 
 ## Table of Contents
 
@@ -30,15 +30,17 @@
 - [Summary and Next Steps](#summary-and-next-steps)
     - [Extensions to Try:](#extensions-to-try)
 
-Today we'll explore security aspects of image models through two key topics:
-1. **Adversarial Attacks**: How small, imperceptible changes can cause image classifiers to fail
-2. **Image Watermarking**: How to embed information in AI-generated images
+Today we'll explore how carefully crafted inputs can fool or steer models, working across both vision and language modalities:
+1. **Adversarial attacks on vision models**: How small, often imperceptible perturbations cause image classifiers to fail.
+2. **Adversarial examples in language models**: Using gradients to craft adversarial suffixes (GCG) that steer LLM outputs.
+3. **Prefix tuning in embedding space**: Optimizing a soft prompt directly in embedding space to control model behavior.
+4. **Image watermarking in diffusion models**: Embedding and detecting hidden signals in AI-generated images.
 
 ## Learning Objectives
-- Understand how adversarial perturbations work against vision models
-- Learn to craft targeted adversarial examples with constraints
-- Explore frequency-domain watermarking in diffusion models
-- Implement a simpler version of the tree ring watermarks
+- Understand how adversarial perturbations work against vision models, and craft targeted examples under constraints
+- Apply gradient-based optimization (GCG) to craft adversarial suffixes for language models
+- Optimize a soft prompt directly in embedding space to steer model behavior
+- Explore frequency-domain watermarking in diffusion models and implement a simplified version of the tree ring watermarks
 
 
 ## Exercise 1: Adversarial Attacks on Vision Models
