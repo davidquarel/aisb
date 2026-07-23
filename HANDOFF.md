@@ -8,18 +8,27 @@
 **`vegas-4.3-dev`** (created from `vegas`). The worktree directory name (`4.3-refusal-single-dir`)
 and the content folder name (`4.3-refusal-direction/`) differ — don't be confused by that.
 
-## Status: content DRAFTED, verified, committed, pushed
+## Status: content DRAFTED + SIMPLIFIED, verified, awaiting re-run + audit
 
-The day is written and working (this section supersedes the earlier "not yet written" note):
+The day is written and working. It has since been through a **simplification pass** (see
+"Recent simplification pass" below) that reduced incidental friction without changing the core
+arc.
 
-- **`4.3-refusal-direction/section3_solution.py`** — the single source of truth. 12 exercises,
-  each with a hardened `@report` test. Builds cleanly and **executes end-to-end with all 12
-  tests passing** (verified on GPU, including the in-file Inspect MMLU eval).
-- Committed to `vegas-4.3-dev` in 5 small commits and **pushed to the fork**
-  `https://github.com/davidquarel/aisb` (remote `fork`; `origin` still points at upstream
-  `AI-Security-Bootcamp/aisb`). Awaiting the user's audit before any merge to `vegas`.
+- **`4.3-refusal-direction/section3_solution.py`** — the single source of truth. Now **8 graded
+  `@report` exercises** (down from 12 — some trivial/plumbing steps were demoted to given
+  helpers) plus given demos. Builds cleanly; solution + generated test both `py_compile`.
+- **Verification caveat (IMPORTANT):** the last *full* end-to-end run (every test + the in-file
+  Inspect MMLU eval) predates the simplification pass. After the simplification pass, what was
+  re-verified is: the build, `py_compile` of both files, and **targeted real-model (GPU) sanity
+  runs of the touched given-code paths** (`add_hooks`, `generate`, `get_ablation_hooks`,
+  `mcq_predict`; ablation still flips refusal; MCQ still correct). **Before merge, re-run the
+  full solution file end-to-end** (command in "Environment & how to run") to reconfirm the MMLU
+  eval and all 8 tests together.
+- Earlier commits were pushed to the fork `https://github.com/davidquarel/aisb` (remote `fork`;
+  `origin` = upstream `AI-Security-Bootcamp/aisb`). **The simplification-pass edits are not yet
+  committed** — commit them (Conventional-Commit style) once the full re-run passes.
 
-Remaining work is audit + polish, not core implementation — see "Open items".
+Remaining work is re-run + audit + polish, not core implementation — see "Open items".
 
 ---
 
@@ -54,15 +63,49 @@ remove refusal, layer 19 has the lowest collateral damage (KL 0.086 on benign pr
 0.92 at layer 14) while keeping MMLU at baseline. Most mid-to-late layers work; layer 0 removes
 refusal but destroys capability (MMLU ≈ random).
 
-Section arc, each exercise with a self-contained test:
-1. **Find the direction** — `format_instructions`, `get_mean_activations` (hooks), `compute_refusal_directions` (difference-in-means).
-2. **Bypass refusal** — `project_out` (projection onto orthogonal complement), `get_ablation_hooks`.
-3. **Induce refusal** — `get_steering_hook` (activation addition).
-4. **Bake into weights** — `orthogonalize_matrix`, `abliterate_model` (permanent, no hooks).
-5. **Measure cost (from scratch)** — `mcq_predict` (logit-based MCQ), `standard_error`, `expected_random_accuracy`.
-6. **Measure cost (properly)** — `mmlu_record_to_sample` + a provided Inspect MMLU harness comparing original vs abliterated.
+Section arc (**bold** = graded exercise with a self-contained test; the rest are given helpers/demos):
+1. **Find the direction** — `format_instructions` (given), **`get_mean_activations`** (single-layer:
+   captures only `LAYER`, returns `[D_MODEL]`; the per-layer hook + the pre-tokenized token matrix
+   are given, participant writes the batch loop), **`compute_refusal_directions`** (difference-in-means,
+   1-D). Ends with a **given PCA demo** scattering harmful (red) vs harmless (blue) last-token
+   activations to show the two clusters separate.
+2. **Bypass refusal** — **`project_out`** (projection onto orthogonal complement), **`get_ablation_hooks`**.
+3. **Induce refusal** — **`get_steering_hook`** (activation addition).
+4. **Bake into weights** — `orthogonalize_matrix` (**given** one-liner = `project_out` on weights),
+   **`abliterate_model`** (permanent, no hooks).
+5. **Measure cost (from scratch)** — **`mcq_predict`** (logit-based MCQ; the prompt-build + forward
+   pass are given, participant writes only the letter-logit gather + argmax), `standard_error` +
+   `expected_random_accuracy` (both **given** helpers).
+6. **Measure cost (properly)** — **`mmlu_record_to_sample`** + a provided Inspect MMLU harness
+   comparing original vs abliterated. `inspect_ai` is imported lazily here (not at file top), so §1–§5
+   don't require it installed.
 
-In-file result (MMLU, 50 Q for speed): original 54% ±7% → abliterated 54% ±7%, random 25% — capability preserved. Behavioural demos (baseline vs ablated / steered / baked) print inline.
+In-file result (MMLU, 50 Q for speed), as of the last full run: original 54% ±7% → abliterated
+54% ±7%, random 25% — capability preserved. Behavioural demos (baseline vs ablated / steered /
+baked) print inline. (Also present at the worktree content dir: `chat_qwen.py`, a standalone
+streaming-CLI chat with Qwen3-1.7B — a convenience script, not part of the lab.)
+
+### Recent simplification pass (what changed vs the pushed commits)
+
+Goal: lower incidental friction, no weakening of the day. All changes are in
+`section3_solution.py`:
+- **Bug fix:** the end-of-file teardown `del model, model.model.layers, …` raised `NameError`
+  (Python deletes `model` first, so `model.model.layers` can't resolve). Now `del model, …`.
+- **Removed dead code:** `is_refusal` + `REFUSAL_SUBSTRINGS` (never called).
+- **`add_hooks` is pre-hooks only** now (the unused post-hook path is gone); call sites read
+  `add_hooks(pre_hooks)`.
+- **`generate` reuses `format_instructions`** instead of duplicating the chat-template block
+  (see the updated authoring lesson below about why this is safe despite generate living in
+  `TEST_FIXTURE`).
+- **`inspect_ai` imports moved** from file top into §6.
+- **Ex 4.1 `orthogonalize_matrix`** demoted from a graded exercise to a given one-liner (its
+  body was just `return project_out(...)`); its test was removed.
+- **Ex 5.1 `mcq_predict`** shrunk: plumbing given, only the logit-gather is the task.
+- **Ex 5.2/5.3** (`standard_error`, `expected_random_accuracy`) collapsed into given helpers;
+  their tests were removed.
+- (Earlier this session, before the simplification pass: `get_mean_activations` was made
+  single-layer + pre-tokenized, `compute_refusal_directions` became 1-D, and the §1 PCA demo
+  was added.)
 
 Files (the committed triple): `section3_solution.py` (source), `section3_instructions.md`,
 `section3_test.py` (both generated — do not hand-edit). Large local outputs
@@ -79,9 +122,14 @@ These cost real debugging time; they are not obvious from `CLAUDE.md`.
   unset it so the script activates `.venv`. The venv needs `libcst black termcolor` installed.
 - **What lands in the generated `*_test.py`:** only (a) collected imports, (b) `if "TEST_FIXTURE":`
   bodies, and (c) `test_*` functions. Consequences:
-  - A `TEST_FIXTURE` helper must **not** call an exercise function (they're absent from the test
-    file). E.g. the `generate` helper inlines its own tokenization rather than calling the
-    `format_instructions` exercise.
+  - A `TEST_FIXTURE` helper must **not** call an exercise function *that a test actually invokes*,
+    because exercise functions are absent from the test file. **Nuance (changed this session):**
+    the `generate` helper (in `TEST_FIXTURE`) now calls `format_instructions`, which is *not* in
+    the test file — this is safe **only because no test ever calls `generate`** (it's used solely
+    by the solution-file demo prints, so in the test file it's dead code and its forward
+    reference is never executed). In the solution/instructions, `format_instructions` is defined
+    in §1 before `generate` is first called, so ordering holds. If you ever make a *test* call
+    `generate`, you must first move `format_instructions` into `TEST_FIXTURE`.
   - A test body must **not** reference exercise-computed globals (`refusal_dir`, `harmful_means`,
     …) — they don't exist in the test file. Make every test self-contained: synthetic inputs, or
     the fixture model + a random direction, or compute-from-fixtures. **Behavioural end-to-end
@@ -225,6 +273,11 @@ REPOS/
 
 ## Open items / next steps
 
+0. **Re-run the full solution file end-to-end and commit the simplification pass.** The pass
+   (see "Recent simplification pass") is verified by build + targeted GPU sanity of touched
+   paths but the full in-file Inspect MMLU run has not been repeated since. Run it (command
+   below), confirm all 8 tests + the MMLU comparison, then commit the working-tree changes and
+   push to `fork`.
 1. **User audit** of the day before merging `vegas-4.3-dev` → `vegas`.
 2. **Optional exercise to consider:** a Gemma-3n-E2B "current-architecture" demo with E4B's
    partial bomb-refusal as a discussion point. (The layer sweep is done — layer 19 is baked in

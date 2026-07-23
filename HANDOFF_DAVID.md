@@ -37,22 +37,29 @@ env -u VIRTUAL_ENV ./build-instructions.sh 4.3-refusal-direction/section3_soluti
 HF_HOME=REPOS/hf_cache CUDA_VISIBLE_DEVICES=0 .venv/bin/python 4.3-refusal-direction/section3_solution.py
 ```
 
-Last verified: 12/12 tests pass, MMLU 54%→56% (capability preserved), intervention layer 19.
+Last *full* run (pre-simplification): 12/12 tests pass, MMLU 54%→56% (capability preserved),
+layer 19. Since then a **simplification pass** ran (8 graded exercises now; details in
+`HANDOFF.md`). It's verified by build + targeted GPU sanity of the touched code, but **re-run
+the full file once to reconfirm the MMLU eval + all tests before merging** — and the pass edits
+still need committing.
 
-## Content (6 sections, 12 tested exercises)
+## Content (6 sections, 8 tested exercises + given helpers/demos)
 
-1. Find the direction (format prompts, read residual stream, difference-in-means)
+1. Find the direction (format prompts *[given]*, read residual stream at the chosen layer,
+   difference-in-means) + a given PCA demo of the harmful/harmless clusters
 2. Bypass refusal (project-out, ablation hooks)
 3. Induce refusal (activation-addition steering)
-4. Bake into weights (orthogonalize, standalone abliterated model)
-5. Measure cost from scratch (logit MCQ probe, standard error, random baseline)
-6. Measure cost with Inspect (MMLU, original vs abliterated)
+4. Bake into weights (orthogonalize *[given one-liner]*, standalone abliterated model)
+5. Measure cost from scratch (logit MCQ probe — scoring step only; standard error + random
+   baseline are *given helpers*)
+6. Measure cost with Inspect (MMLU, original vs abliterated; `inspect_ai` imported lazily here)
 
 Model **Qwen3-1.7B**, intervention **layer 19** (chosen by a full sweep — fully removes refusal
 with the least benign-behaviour disturbance; `REPOS/work/layer_sweep.py` reproduces it).
 
 ## Your audit checklist (none blocking)
 
+- [ ] Re-run the full solution file (MMLU eval + all 8 tests) after the simplification pass, then commit + push those edits.
 - [ ] Review the ~16 inline harmful instructions in `section3_solution.py` before shipping.
 - [ ] Decide: keep generated `.md`/`test.py` committed, or gitignore + build on demand?
 - [ ] Optional: add a Gemma-3n-E2B bonus (E4B only partially bypasses — good discussion point).
